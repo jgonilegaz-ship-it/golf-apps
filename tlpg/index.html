@@ -44,8 +44,21 @@
 <script>
   // la app de Apps Script va dentro; esta página solo pone el nombre, el icono y la instalación
   var f = document.getElementById('app');
-  f.src = APP.url;
-  document.getElementById('abrirFuera').href = APP.url;
+  // clave del móvil: se guarda aquí, fuera del marco de Google (en iPhone lo que la app guarda dentro se pierde a veces,
+  // y con ello quién eres), y se le pasa a la app en el enlace (?k=). La primera vez la manda la propia app (postMessage).
+  // También vale un enlace personal ...?k=clave
+  var K = 'tlpg_clave', ok = /^[a-z0-9]{8,40}$/;
+  var k = (location.search.match(/[?&]k=([a-z0-9]{8,40})/) || [])[1] || '';
+  try { if (k) localStorage.setItem(K, k); else k = localStorage.getItem(K) || ''; } catch (e) {}
+  if (!ok.test(k)) k = '';
+  f.src = APP.url + (k ? '?k=' + k : '');
+  document.getElementById('abrirFuera').href = f.src;
+  window.addEventListener('message', function (e) {
+    if (!/\.googleusercontent\.com$/.test(e.origin)) return;   // solo la app de Google
+    var d = e.data;
+    if (!d || d.tlpg !== 'clave' || !ok.test(d.clave)) return;
+    try { localStorage.setItem(K, d.clave); } catch (err) {}
+  });
   var cargada = false;
   f.addEventListener('load', function () { cargada = true; document.getElementById('portada').className = 'fuera'; });
   // si a los 12 s no ha cargado, se ofrece abrirla fuera (en Google)
