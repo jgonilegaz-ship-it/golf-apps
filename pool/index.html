@@ -48,6 +48,13 @@
   var k = (location.search.match(/[?&]k=([a-z0-9]{8,40})/) || [])[1] || '';
   try { if (k) localStorage.setItem('clave', k); else k = localStorage.getItem('clave') || ''; } catch (e) {}
   f.src = APP.url + (k ? '?k=' + k : '');
+  // la primera vez (o si se pierde) la clave la manda la propia app desde dentro del marco
+  window.addEventListener('message', function (e) {
+    if (!/\.googleusercontent\.com$/.test(e.origin)) return;   // solo la app de Google
+    var d = e.data;
+    if (!d || d.pool !== 'clave' || !/^[a-z0-9]{8,40}$/.test(d.clave)) return;
+    try { localStorage.setItem('clave', d.clave); } catch (err) {}
+  });
   document.getElementById('abrirFuera').href = APP.url;
   var cargada = false;
   f.addEventListener('load', function () { cargada = true; document.getElementById('portada').className = 'fuera'; });
